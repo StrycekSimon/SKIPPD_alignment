@@ -1,0 +1,78 @@
+{
+ "convention": "L_seconds > 0: the camera shows a change L seconds after the PV record. PV matching an image stamped t is PV(t - L).",
+ "reliable_peak_corr": 0.4,
+ "segments": [
+  {
+   "start": "2017-03-01",
+   "end": "2017-04-30",
+   "fit": "none",
+   "n_reliable_windows": 0,
+   "n_reliable_days": 0
+  },
+  {
+   "start": "2017-05-01",
+   "end": "2017-12-14",
+   "fit": "linear",
+   "offset_at_start_s": -25.69,
+   "drift_s_per_day": 2.844,
+   "n_reliable_windows": 196,
+   "n_reliable_days": 63,
+   "first_reliable_day": "2017-05-12",
+   "last_reliable_day": "2017-11-03",
+   "residual_median_s": 0.0,
+   "residual_mad_s": 14.8
+  },
+  {
+   "start": "2017-12-15",
+   "end": "2018-04-30",
+   "fit": "linear",
+   "offset_at_start_s": 78.37,
+   "drift_s_per_day": 2.449,
+   "n_reliable_windows": 135,
+   "n_reliable_days": 33,
+   "first_reliable_day": "2017-12-25",
+   "last_reliable_day": "2018-03-09",
+   "residual_median_s": 0.0,
+   "residual_mad_s": 8.6
+  },
+  {
+   "start": "2018-05-01",
+   "end": "2018-12-31",
+   "fit": "linear",
+   "offset_at_start_s": -8.05,
+   "drift_s_per_day": 2.5892,
+   "n_reliable_windows": 239,
+   "n_reliable_days": 66,
+   "first_reliable_day": "2018-05-08",
+   "last_reliable_day": "2018-11-03",
+   "residual_median_s": 0.0,
+   "residual_mad_s": 14.7
+  },
+  {
+   "start": "2019-01-01",
+   "end": "2019-04-30",
+   "fit": "linear",
+   "offset_at_start_s": -113.31,
+   "drift_s_per_day": 5.0235,
+   "n_reliable_windows": 53,
+   "n_reliable_days": 8,
+   "first_reliable_day": "2019-01-26",
+   "last_reliable_day": "2019-02-06",
+   "residual_median_s": 0.0,
+   "residual_mad_s": 19.4
+  },
+  {
+   "start": "2019-05-01",
+   "end": "2019-12-31",
+   "fit": "linear",
+   "offset_at_start_s": 30.0,
+   "drift_s_per_day": 0.0,
+   "n_reliable_windows": 155,
+   "n_reliable_days": 60,
+   "first_reliable_day": "2019-05-17",
+   "last_reliable_day": "2019-10-19",
+   "residual_median_s": 0.0,
+   "residual_mad_s": 10.0
+  }
+ ]
+}
