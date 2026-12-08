@@ -1,4 +1,4 @@
-date,L_seconds,segment,fit,n_reliable_windows_this_day,day_median_lag_s
+date,L_seconds,segment,fit,n_reliable_windows_this_day,day_median_offset_s
 2017-03-09,,2017-03-01..2017-04-30,none,0,
 2017-03-10,,2017-03-01..2017-04-30,none,0,
 2017-03-11,,2017-03-01..2017-04-30,none,0,

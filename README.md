@@ -35,7 +35,7 @@ It contains no SKIPP'D files; you can download them from the [links below](#data
    the highest correlation is the window's estimated offset. Changes rather than
    levels are used because slow trends (the sun's daily arc, sunny vs. cloudy
    hours) correlate well at any shift of a few minutes and would inflate the
-   correlation at every lag. The offset spans only a few minutes, so it shows
+   correlation at every candidate offset. The offset spans only a few minutes, so it shows
    only in fast events, such as cloud edges crossing the sun, and the 1-min
    changes keep exactly those.
 3. **Selection.** A window is scanned only on days with at least 200 images, and only if:
@@ -56,7 +56,7 @@ It contains no SKIPP'D files; you can download them from the [links below](#data
    than 7 days, gets a constant.
 
 **Sign convention.** L > 0 means the image shows a change L seconds after the PV
-record. L is the measured lag between the two records. The stable +30 s from
+record. L is the measured offset between the two records. The stable +30 s from
 May 2019 is taken as measurement noise or as a result of the different physical
 locations of the camera and the solar panels.
 
@@ -99,8 +99,8 @@ flat or affected by glare, so the shift is less visible at this scale.*
 |---|---|
 | `date` | local date |
 | `L_seconds` | offset (s); empty = no estimate (4 days, March 2017) |
-| `segment`, `fit` | drift segment and fit type (`linear`, `constant`, `insufficient`, `none`) |
-| `n_reliable_windows_this_day`, `day_median_lag_s` | that day's own reliable windows and their median |
+| `segment`, `fit` | drift segment and its fit: `linear` (all 623 days with an offset) or `none` (no reliable window in the segment; 4 days). For sparse segments the script would write `constant` or `insufficient`; neither occurs in this table |
+| `n_reliable_windows_this_day`, `day_median_offset_s` | that day's own reliable windows and their median |
 
 The line parameters of each segment are in `params/offsets_segments.json`.
 

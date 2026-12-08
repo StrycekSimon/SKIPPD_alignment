@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Fit the per-day offset table from the per-window lags.
+"""Fit the per-day offset table from the per-window offsets.
 
-Within each drift segment, a Siegel repeated-medians line through the lags of
+Within each drift segment, a Siegel repeated-medians line through the offsets of
 the reliable windows (peak corr > 0.40); the table value of a day is that line at
 local noon. Writes offsets_segments.json and offsets_daily.csv. Requires numpy and scipy.
 
@@ -57,9 +57,9 @@ def _read_windows(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.nd
         rows = list(csv.DictReader(src))
     dates = np.array([row["date"] for row in rows])
     times = np.array([window_centre_days(row["date"], row["start"]) for row in rows])
-    lags = np.array([float(row["lag_s"]) for row in rows])
+    offsets = np.array([float(row["offset_s"]) for row in rows])
     peak_corrs = np.array([float(row["peak_corr"]) for row in rows])
-    return dates, times, lags, peak_corrs
+    return dates, times, offsets, peak_corrs
 
 
 def _fit_segment(
@@ -67,28 +67,28 @@ def _fit_segment(
     end: str,
     dates: np.ndarray,
     days_since_start: np.ndarray,
-    lags: np.ndarray,
+    offsets: np.ndarray,
 ) -> dict:
     n_days = len(set(dates))
-    if len(lags) < MIN_WINDOWS:
+    if len(offsets) < MIN_WINDOWS:
         # Not enough data
         return {
             "start": start,
             "end": end,
             "fit": "insufficient",
-            "n_reliable_windows": len(lags),
+            "n_reliable_windows": len(offsets),
             "n_reliable_days": n_days,
-            "median_lag_s": round(float(np.median(lags)), 1)
+            "median_offset_s": round(float(np.median(offsets)), 1)
         }
 
     if n_days < MIN_DAYS or np.ptp(days_since_start) < MIN_SPAN:
         # Enough data but too short span
-        intercept, slope, fit_type = float(np.median(lags)), 0.0, "constant"
+        intercept, slope, fit_type = float(np.median(offsets)), 0.0, "constant"
     else:
-        intercept, slope = _fit_siegel_line(days_since_start, lags)
+        intercept, slope = _fit_siegel_line(days_since_start, offsets)
         fit_type = "linear"
 
-    residuals = lags - (intercept + slope * days_since_start)
+    residuals = offsets - (intercept + slope * days_since_start)
     median_abs_deviation = float(np.median(np.abs(residuals - np.median(residuals))))
     return {
         "start": start,
@@ -96,7 +96,7 @@ def _fit_segment(
         "fit": fit_type,
         "offset_at_start_s": round(intercept, 2),
         "drift_s_per_day": round(slope, 4),
-        "n_reliable_windows": len(lags),
+        "n_reliable_windows": len(offsets),
         "n_reliable_days": n_days,
         "first_reliable_day": str(min(dates)),
         "last_reliable_day": str(max(dates)),
@@ -108,7 +108,7 @@ def _fit_segment(
 def _fit_segments(
     dates: np.ndarray,
     times: np.ndarray,
-    lags: np.ndarray,
+    offsets: np.ndarray,
     peak_corrs: np.ndarray,
     segments: list[tuple[str, str]] = SEGMENTS,
 ) -> list[dict]:
@@ -119,7 +119,7 @@ def _fit_segments(
         if in_segment.any():
             days_since_start = times[in_segment] - date_to_days(start)
             seg_fits.append(
-                _fit_segment(start, end, dates[in_segment], days_since_start, lags[in_segment])
+                _fit_segment(start, end, dates[in_segment], days_since_start, offsets[in_segment])
             )
         else:
             seg_fits.append({
@@ -132,10 +132,10 @@ def _fit_segments(
     return seg_fits
 
 
-def _make_day_row(segment: dict, date: str, day_reliable_lags: np.ndarray) -> dict:
+def _make_day_row(segment: dict, date: str, day_reliable_offsets: np.ndarray) -> dict:
     """Table row of one day"""
-    n_day_lags = len(day_reliable_lags)
-    day_median = round(float(np.median(day_reliable_lags)), 1) if n_day_lags else None
+    n_day_offsets = len(day_reliable_offsets)
+    day_median = round(float(np.median(day_reliable_offsets)), 1) if n_day_offsets else None
     segment_label = f"{segment['start']}..{segment['end']}"
 
     if segment["fit"] in ("insufficient", "none"):
@@ -144,8 +144,8 @@ def _make_day_row(segment: dict, date: str, day_reliable_lags: np.ndarray) -> di
             "L_seconds": None,
             "segment": segment_label,
             "fit": segment["fit"],
-            "n_reliable_windows_this_day": n_day_lags,
-            "day_median_lag_s": day_median,
+            "n_reliable_windows_this_day": n_day_offsets,
+            "day_median_offset_s": day_median,
         }
 
     offset = segment_offset(segment, date_to_days(date) + 0.5) # move to midday
@@ -154,8 +154,8 @@ def _make_day_row(segment: dict, date: str, day_reliable_lags: np.ndarray) -> di
         "L_seconds": round(offset, 1),
         "segment": segment_label,
         "fit": segment["fit"],
-        "n_reliable_windows_this_day": n_day_lags,
-        "day_median_lag_s": day_median,
+        "n_reliable_windows_this_day": n_day_offsets,
+        "day_median_offset_s": day_median,
     }
 
 
@@ -163,7 +163,7 @@ def _make_daily_rows(
     seg_fits: list[dict],
     dates: np.ndarray,
     peak_corrs: np.ndarray,
-    lags: np.ndarray,
+    offsets: np.ndarray,
     image_days: set[str],
 ) -> list[dict]:
     reliable = peak_corrs > RELIABLE_CORR
@@ -176,7 +176,7 @@ def _make_daily_rows(
             date = str(day)
             if date in image_days:
                 rows.append(
-                    _make_day_row(seg_fit, date, lags[reliable & (dates == date)])
+                    _make_day_row(seg_fit, date, offsets[reliable & (dates == date)])
                 )
     return rows
 
@@ -229,10 +229,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="output of image_signal.py; the table gets one row per day with images")
     args = parser.parse_args(argv)
 
-    dates, times, lags, peak_corrs = _read_windows(args.windows)
-    seg_fits = _fit_segments(dates, times, lags, peak_corrs)
+    dates, times, offsets, peak_corrs = _read_windows(args.windows)
+    seg_fits = _fit_segments(dates, times, offsets, peak_corrs)
     image_days = _read_image_days(args.image_signal)
-    rows = _make_daily_rows(seg_fits, dates, peak_corrs, lags, image_days)
+    rows = _make_daily_rows(seg_fits, dates, peak_corrs, offsets, image_days)
     _write_outputs(args.out_dir, seg_fits, rows)
     _print_summary(seg_fits, rows, args.out_dir)
     return 0

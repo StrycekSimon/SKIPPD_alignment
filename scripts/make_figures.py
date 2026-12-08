@@ -74,7 +74,7 @@ def _read_windows(path: Path) -> dict[str, np.ndarray]:
     minutes = np.round(days * MINUTES_PER_DAY).astype(np.int64)
     return {
         "time": minutes.astype("datetime64[m]"),
-        "lag": np.array([float(row["lag_s"]) for row in rows]),
+        "offset": np.array([float(row["offset_s"]) for row in rows]),
         "peak_corr": np.array([float(row["peak_corr"]) for row in rows])
     }
 
@@ -112,11 +112,11 @@ def _make_timeline_figure(
     segments: list[dict],
     out_dir: Path,
 ) -> None:
-    times, lags, reliable = windows["time"], windows["lag"], windows["peak_corr"] > RELIABLE_CORR
+    times, offsets, reliable = windows["time"], windows["offset"], windows["peak_corr"] > RELIABLE_CORR
     fig, ax = plt.subplots(figsize=(11, 4.2))
     ax.scatter(
         times[~reliable].astype(object),
-        lags[~reliable] / SECONDS_PER_MINUTE,
+        offsets[~reliable] / SECONDS_PER_MINUTE,
         s=5,
         color=GREY,
         lw=0,
@@ -124,7 +124,7 @@ def _make_timeline_figure(
     )
     ax.scatter(
         times[reliable].astype(object),
-        lags[reliable] / SECONDS_PER_MINUTE,
+        offsets[reliable] / SECONDS_PER_MINUTE,
         s=7,
         color=BLUE,
         lw=0,
