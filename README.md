@@ -56,9 +56,14 @@ It contains no SKIPP'D files; you can download them from the [links below](#data
    than 7 days, gets a constant.
 
 **Sign convention.** L > 0 means the image shows a change L seconds after the PV
-record. L is the measured offset between the two records. The stable +30 s from
-May 2019 is taken as measurement noise or as a result of the different physical
-locations of the camera and the solar panels.
+record. L is the measured offset between the two records.
+
+**May-December 2019.** From May 2019 the offset no longer drifts and stays at
+about +30 s, so the timing issue seems to have been resolved by then, and this
+period is most likely not affected by it. The remaining +30 s constant shift may come from
+something other than the clocks, for example the different positions of the
+camera and the solar panels. The table keeps the +30 s; to leave this period as
+published, run `align_pv.py` with `--skip-segment 2019-05-01..2019-12-31`.
 
 ## Evidence
 
@@ -108,6 +113,7 @@ The line parameters of each segment are in `params/offsets_segments.json`.
 format:
 - days with an empty offset come out empty;
 - days absent from the table are kept (`--missing keep`) or emptied (`--missing blank`);
+- days of a segment given with `--skip-segment` are kept as published;
 - repeated timestamps (the autumn DST hour) are left unchanged.
 
 ### Quick start
