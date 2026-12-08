@@ -2,35 +2,42 @@
 
 SKIPP'D ([Nie et al., 2023](#data-source)) is a valuable open dataset of sky
 images and PV power for short-term solar forecasting. While working with its raw
-release, we noticed that the two records are not always on the same time base:
-a cloud passing in front of the sun is stamped **earlier in the PV record than in
-the sky images**. The gap grows steadily, by about **2.4-2.8 s per day** through
-2017 and 2018, reaches **~8.5 min**, and resets after each long recording gap.
+release, we noticed that the sky images are not always on the same time base
+as the measured PV: a cloud passing in front of the sun is stamped **earlier in
+the PV record than in the sky images**, which suggests a timing issue. The gap
+seemingly grows linearly, by about **2.4-2.8 s per day** through 2017 and 2018,
+reaches up to **~8.5 min** at its peak, and resets after each long recording gap.
 One possible explanation is a drift between the clocks of the camera and the PV
-logger, but we have not confirmed this, and other causes are still possible.
+logger. As we have no direct information about the hardware of the recording
+setup, we cannot confirm this, and other causes remain possible.
 
-We share this with full respect for the authors' work, to help users of the
-dataset. This repository gives:
+We share our findings with full respect for the authors' work and with the
+intention of helping users of the dataset.
+
+This repository gives:
 - the evidence, computed only from the published files;
 - a per-day **offset table** that puts the PV record onto the camera time base;
 - scripts to apply the table and to reproduce every result.
 
-It contains no SKIPP'D files; download them from the [links below](#data-source).
+It contains no SKIPP'D files; you can download them from the [links below](#data-source).
 
 ## Method
 
-1. **Image signal estimation.** For each 1-min image, count the saturated pixels (all
+1. **Image signal estimation.** For each image, count the saturated pixels (all
    channels >= 245) after resizing to 256 x 256. The count drops when a cloud
    covers the sun and rises when the sun reappears (508,807 images, 627 days).
-2. **Offset per window.** Both series are interpolated onto whole minutes, never
-   across gaps (> 90 s for images, > 61 s for PV). In each 2-h window (stepped by
+2. **Offset per window.** Both series are interpolated onto a common grid of
+   whole minutes, never across gaps. The correlation needs both values at the
+   same instants, but most images are not taken exactly on the minute, and PV
+   shifted by L falls between its 1-min readings. In each 2-h window (stepped by
    1 h), the 1-min *changes* of the image signal are correlated with the 1-min
-   changes of PV shifted by L, for L = -900 ... +900 s in 10 s steps. The L with the
-   highest correlation is the window's offset. Changes, not levels, are used: slow trends (the sun's
-   daily arc, sunny vs. cloudy hours) correlate well at any shift of a few
-   minutes and would inflate the correlation at every lag. The offset is only a
-   few minutes, so it shows only in fast events, such as cloud edges crossing the
-   sun, and the 1-min changes keep exactly those.
+   changes of PV shifted by L, for L = -900 ... +900 s in 10 s steps. The L with
+   the highest correlation is the window's estimated offset. Changes rather than
+   levels are used because slow trends (the sun's daily arc, sunny vs. cloudy
+   hours) correlate well at any shift of a few minutes and would inflate the
+   correlation at every lag. The offset spans only a few minutes, so it shows
+   only in fast events, such as cloud edges crossing the sun, and the 1-min
+   changes keep exactly those.
 3. **Selection.** A window is scanned only on days with at least 200 images, and only if:
    - **its data are nearly complete:** at least 80 of its 120 minutes have both an
      image change and a PV change, i.e. no gap in either record;
@@ -38,7 +45,8 @@ It contains no SKIPP'D files; download them from the [links below](#data-source)
      least 0.5 kW. Under a clear or overcast sky, PV changes smoothly and there
      are no events to align.
 
-   A scanned window is **reliable** if its correlation peak exceeds r = 0.40.
+   The image signal is only a rough and noisy proxy for PV, so a window's offset
+   is considered **reliable** only if its correlation peak exceeds r = 0.40.
    Weaker peaks are treated as noise and are not used.
 4. **Fit.** The days are split into segments at the long recording gaps, where
    the offset seemingly resets. Within each segment, a line (Siegel repeated
@@ -49,8 +57,8 @@ It contains no SKIPP'D files; download them from the [links below](#data-source)
 
 **Sign convention.** L > 0 means the image shows a change L seconds after the PV
 record. L is the measured lag between the two records. The stable +30 s from
-May 2019 is taken as measuring noise or as being caused by different physical
-location from solar panels.
+May 2019 is taken as measurement noise or as a result of the different physical
+locations of the camera and the solar panels.
 
 ## Evidence
 
@@ -79,7 +87,7 @@ window, so only timing is comparable. 2019-02-03 (L = +55 s) is the low-offset c
 
 ![all-day alignment](evidence/fig3_all_day_alignment.png)
 
-*Fig. 3. The whole plot (2018-10-27). Over a whole day the image signal is often
+*Fig. 3. A whole day (2018-10-27). Over a whole day the image signal is often
 flat or affected by glare, so the shift is less visible at this scale.*
 
 ## The offset table
@@ -129,12 +137,12 @@ To recompute the table and the figures, see
 | `scripts/make_figures.py` | redraw the figures (needs the full rebuild) |
 | `scripts/quickstart.sh` | align the 2017-2019 PV into `results/` |
 | `scripts/shared.py` | shared implementation |
-| `requirements.txt` |  |
+| `requirements.txt` | Python packages |
 | `LICENSE` | CC BY 4.0 license text |
 
 The full rebuild needs the complete release, sky images included. It first
-writes the image signal and the window scans into
-`params/`, then the table, then the figures:
+writes the image signal and the window scans into `params/`, then the table,
+then the figures:
 
 ```bash
 python scripts/image_signal.py --dataset-dir <extracted dataset dir> --out params/image_signal.csv --jobs 16
